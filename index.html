@@ -1,4 +1,6 @@
-<!DOCTYPE html><html lang="pt-BR"><head>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ministério de Louvor | Map Music</title>
@@ -57,7 +59,7 @@ body { background: var(--fundo); color: var(--texto); min-height: 100vh; }
 .btn-whatsapp { background: #25d366; color: white; }
 .escala-grade { display: grid; gap: 12px; }
 .escala-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--fundo); border-radius: 8px; border: 1px solid var(--borda); flex-wrap: wrap; gap: 8px; }
-.escala-instrumento { font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 110px; }
+.escala-instrumento { font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 140px; }
 .escala-input-name { flex: 1; min-width: 140px; margin: 0 8px; }
 .escala-input-name input { width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--borda); background: var(--fundo-card); color: var(--texto); text-align: center; }
 .escala-status { display: flex; gap: 6px; }
@@ -95,14 +97,13 @@ a { color: var(--secundaria); text-decoration: none; }
   </header>
 
   <nav class="navegacao">
-    <button class="btn nav-btn ativo" onclick="aba('escala')">📋 Escalas</button>
-    <button class="btn nav-btn" onclick="aba('equipe')">👥 Equipe</button>
-    <button class="btn nav-btn" onclick="aba('materiais')">🎶 Materiais</button>
+    <button class="btn nav-btn ativo" onclick="aba('escala', this)">📋 Escalas</button>
+    <button class="btn nav-btn" onclick="aba('equipe', this)">👥 Equipe</button>
+    <button class="btn nav-btn" onclick="aba('materiais', this)">🎶 Materiais</button>
   </nav>
 
   <div id="escala" class="aba-conteudo">
     
-    <!-- LISTA DE TODAS AS ESCALAS (VISÍVEL PARA TODOS OS PERFIS) -->
     <div class="card" style="background: rgba(16, 185, 129, 0.05); border-color: var(--primaria);">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
         <h3>📅 Escalas Disponíveis</h3>
@@ -115,7 +116,6 @@ a { color: var(--secundaria); text-decoration: none; }
       </div>
     </div>
 
-    <!-- PAINEL DE DETALHES DA ESCALA SELECIONADA -->
     <div id="painel-detalhe-escala" class="oculto">
       <div style="margin-bottom: 15px;">
         <button class="btn btn-pequeno" onclick="voltarParaListaEscalas()" style="background: var(--borda); color: var(--texto);">⬅️ Voltar para a Lista de Escalas</button>
@@ -177,11 +177,24 @@ a { color: var(--secundaria); text-decoration: none; }
             <div class="escala-input-name"><input type="text" id="i_ministro"></div>
             <div class="escala-status"><button class="btn status-btn status-pendente" id="s_ministro" onclick="sts('ministro')">⏳</button></div>
           </div>
+          
+          <!-- TRÊS CAMPOS INDIVIDUAIS DE BACK VOCAL -->
           <div class="escala-item">
-            <div class="escala-instrumento">🎤 Back Vocal</div>
-            <div class="escala-input-name"><input type="text" id="i_backvocal"></div>
-            <div class="escala-status"><button class="btn status-btn status-pendente" id="s_backvocal" onclick="sts('backvocal')">⏳</button></div>
+            <div class="escala-instrumento">🎤 Back Vocal 1</div>
+            <div class="escala-input-name"><input type="text" id="i_backvocal1"></div>
+            <div class="escala-status"><button class="btn status-btn status-pendente" id="s_backvocal1" onclick="sts('backvocal1')">⏳</button></div>
           </div>
+          <div class="escala-item">
+            <div class="escala-instrumento">🎤 Back Vocal 2</div>
+            <div class="escala-input-name"><input type="text" id="i_backvocal2"></div>
+            <div class="escala-status"><button class="btn status-btn status-pendente" id="s_backvocal2" onclick="sts('backvocal2')">⏳</button></div>
+          </div>
+          <div class="escala-item">
+            <div class="escala-instrumento">🎤 Back Vocal 3</div>
+            <div class="escala-input-name"><input type="text" id="i_backvocal3"></div>
+            <div class="escala-status"><button class="btn status-btn status-pendente" id="s_backvocal3" onclick="sts('backvocal3')">⏳</button></div>
+          </div>
+
           <div class="escala-item">
             <div class="escala-instrumento">🎤 Vocal</div>
             <div class="escala-input-name"><input type="text" id="i_vocal"></div>
@@ -272,7 +285,8 @@ let cultosMusicas = [];
 let stsMap = {
   teclado: 'pendente', guitarra: 'pendente', contrabaixo: 'pendente', violao: 'pendente',
   bateria: 'pendente', projecao: 'pendente', ministro: 'pendente',
-  backvocal: 'pendente', vocal: 'pendente', lider: 'pendente'
+  backvocal1: 'pendente', backvocal2: 'pendente', backvocal3: 'pendente',
+  vocal: 'pendente', lider: 'pendente'
 };
 
 const cargos = [
@@ -283,7 +297,9 @@ const cargos = [
   {chave:'bateria',nome:'Bateria',icone:'🥁'},
   {chave:'projecao',nome:'Projeção',icone:'📽️'},
   {chave:'ministro',nome:'Ministro',icone:'🎤'},
-  {chave:'backvocal',nome:'Back Vocal',icone:'🎤'},
+  {chave:'backvocal1',nome:'Back Vocal 1',icone:'🎤'},
+  {chave:'backvocal2',nome:'Back Vocal 2',icone:'🎤'},
+  {chave:'backvocal3',nome:'Back Vocal 3',icone:'🎤'},
   {chave:'vocal',nome:'Vocal',icone:'🎤'},
   {chave:'lider',nome:'Líder do Dia',icone:'👤'}
 ];
@@ -348,15 +364,22 @@ function sair() {
   document.getElementById('senha').value = '';
 }
 
-function aba(nome) {
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('ativo'));
-  event.target.classList.add('ativo');
-  document.querySelectorAll('.aba-conteudo').forEach(a=>a.classList.add('oculto'));
+function aba(nome, btnElem) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
+  if (btnElem) btnElem.classList.add('ativo');
+  document.querySelectorAll('.aba-conteudo').forEach(a => a.classList.add('oculto'));
   document.getElementById(nome).classList.remove('oculto');
   aplicarPermissoes();
-  if (nome==='escala') carregarListaEscalas();
-  if (nome==='equipe') carregarEquipe();
-  if (nome==='materiais') carregarRepertorio();
+  if (nome === 'escala') carregarListaEscalas();
+  if (nome === 'equipe') carregarEquipe();
+  if (nome === 'materiais') carregarRepertorio();
+}
+
+function formatarDataBR(dataIso) {
+  if (!dataIso) return 'Data não definida';
+  const partes = dataIso.split('-');
+  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  return dataIso;
 }
 
 async function carregarListaEscalas() {
@@ -371,7 +394,7 @@ async function carregarListaEscalas() {
     }
 
     container.innerHTML = listaEscalasCache.map(e => {
-      const dataFmt = e.dataexibicao ? new Date(e.dataexibicao + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não definida';
+      const dataFmt = formatarDataBR(e.dataexibicao || e.dataExibicao);
       return `
         <div style="display: flex; justify-content: space-between; align-items: center; background: var(--fundo); padding: 12px 15px; border-radius: 8px; border: 1px solid var(--borda); flex-wrap: wrap; gap: 10px;">
           <div>
@@ -407,7 +430,7 @@ async function carregarEscalaEspecifica(id) {
     const e = await res.json();
     
     document.getElementById('etitulo').value = e.titulo || '';
-    document.getElementById('edata').value = e.dataExibicao || '';
+    document.getElementById('edata').value = e.dataExibicao || e.dataexibicao || '';
     document.getElementById('elocal').value = e.local || '';
     cultosMusicas = e.cultoMusicas || [];
     renderCultoMusicas();
@@ -417,7 +440,7 @@ async function carregarEscalaEspecifica(id) {
       if (inp) inp.value = e[c.chave] || '';
       
       const sk = 'status' + c.chave.charAt(0).toUpperCase() + c.chave.slice(1);
-      stsMap[c.chave] = e[sk] || 'pendente';
+      stsMap[c.chave] = e[sk] || e[sk.toLowerCase()] || 'pendente';
       
       atualizarVisualBotaoStatus(c.chave, stsMap[c.chave]);
     });
@@ -457,7 +480,9 @@ async function sts(cargo) {
     bateria: 'statusbateria',
     projecao: 'statusprojecao',
     ministro: 'statusministro',
-    backvocal: 'statusbackvocal',
+    backvocal1: 'statusbackvocal1',
+    backvocal2: 'statusbackvocal2',
+    backvocal3: 'statusbackvocal3',
     vocal: 'statusvocal',
     lider: 'statuslider'
   };
@@ -516,7 +541,9 @@ async function salvarEscalaAtual() {
     bateria: document.getElementById('i_bateria').value || '',
     projecao: document.getElementById('i_projecao').value || '',
     ministro: document.getElementById('i_ministro').value || '',
-    backvocal: document.getElementById('i_backvocal').value || '',
+    backvocal1: document.getElementById('i_backvocal1').value || '',
+    backvocal2: document.getElementById('i_backvocal2').value || '',
+    backvocal3: document.getElementById('i_backvocal3').value || '',
     vocal: document.getElementById('i_vocal').value || '',
     lider: document.getElementById('i_lider').value || '',
     statusTeclado: stsMap.teclado,
@@ -526,7 +553,9 @@ async function salvarEscalaAtual() {
     statusBateria: stsMap.bateria,
     statusProjecao: stsMap.projecao,
     statusMinistro: stsMap.ministro,
-    statusBackvocal: stsMap.backvocal,
+    statusBackvocal1: stsMap.backvocal1,
+    statusBackvocal2: stsMap.backvocal2,
+    statusBackvocal3: stsMap.backvocal3,
     statusVocal: stsMap.vocal,
     statusLider: stsMap.lider
   };
@@ -617,7 +646,9 @@ function enviarWpp() {
     bateria: document.getElementById('i_bateria').value || '',
     projecao: document.getElementById('i_projecao').value || '',
     ministro: document.getElementById('i_ministro').value || '',
-    backvocal: document.getElementById('i_backvocal').value || '',
+    backvocal1: document.getElementById('i_backvocal1').value || '',
+    backvocal2: document.getElementById('i_backvocal2').value || '',
+    backvocal3: document.getElementById('i_backvocal3').value || '',
     vocal: document.getElementById('i_vocal').value || '',
     lider: document.getElementById('i_lider').value || ''
   };
@@ -717,4 +748,5 @@ async function delMus(id) {
 document.getElementById('senha').addEventListener('keypress', e => { if (e.key === 'Enter') entrar(); });
 </script>
 
-</body></html>
+</body>
+</html>
