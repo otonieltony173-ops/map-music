@@ -45,7 +45,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 // ==============================================
-// ESCALA — ATUALIZADO com Projeção e várias escalas ✅
+// ESCALA — ATUALIZADO com os 3 Back Vocais ✅
 // ==============================================
 
 // PEGAR TODAS AS ESCALAS
@@ -85,7 +85,9 @@ app.get('/api/escala/:id', async (req, res) => {
       bateria: data.bateria,
       projecao: data.projecao,
       ministro: data.ministro,
-      backvocal: data.backvocal,
+      backvocal1: data.backvocal1,
+      backvocal2: data.backvocal2,
+      backvocal3: data.backvocal3,
       vocal: data.vocal,
       lider: data.lider,
       statusTeclado: data.statusteclado || 'pendente',
@@ -95,7 +97,9 @@ app.get('/api/escala/:id', async (req, res) => {
       statusBateria: data.statusbateria || 'pendente',
       statusProjecao: data.statusprojecao || 'pendente',
       statusMinistro: data.statusministro || 'pendente',
-      statusBackvocal: data.statusbackvocal || 'pendente',
+      statusBackvocal1: data.statusbackvocal1 || 'pendente',
+      statusBackvocal2: data.statusbackvocal2 || 'pendente',
+      statusBackvocal3: data.statusbackvocal3 || 'pendente',
       statusVocal: data.statusvocal || 'pendente',
       statusLider: data.statuslider || 'pendente',
       cultoMusicas: data.cultomusicas || []
@@ -128,7 +132,9 @@ app.get('/api/escala', async (req, res) => {
       bateria: data.bateria,
       projecao: data.projecao,
       ministro: data.ministro,
-      backvocal: data.backvocal,
+      backvocal1: data.backvocal1,
+      backvocal2: data.backvocal2,
+      backvocal3: data.backvocal3,
       vocal: data.vocal,
       lider: data.lider,
       statusTeclado: data.statusteclado || 'pendente',
@@ -138,7 +144,9 @@ app.get('/api/escala', async (req, res) => {
       statusBateria: data.statusbateria || 'pendente',
       statusProjecao: data.statusprojecao || 'pendente',
       statusMinistro: data.statusministro || 'pendente',
-      statusBackvocal: data.statusbackvocal || 'pendente',
+      statusBackvocal1: data.statusbackvocal1 || 'pendente',
+      statusBackvocal2: data.statusbackvocal2 || 'pendente',
+      statusBackvocal3: data.statusbackvocal3 || 'pendente',
       statusVocal: data.statusvocal || 'pendente',
       statusLider: data.statuslider || 'pendente',
       cultoMusicas: data.cultomusicas || []
@@ -166,7 +174,9 @@ app.post('/api/escala', async (req, res) => {
       bateria: d.bateria,
       projecao: d.projecao,
       ministro: d.ministro,
-      backvocal: d.backvocal,
+      backvocal1: d.backvocal1,
+      backvocal2: d.backvocal2,
+      backvocal3: d.backvocal3,
       vocal: d.vocal,
       lider: d.lider,
       statusteclado: d.statusTeclado,
@@ -176,7 +186,9 @@ app.post('/api/escala', async (req, res) => {
       statusbateria: d.statusBateria,
       statusprojecao: d.statusProjecao,
       statusministro: d.statusMinistro,
-      statusbackvocal: d.statusBackvocal,
+      statusbackvocal1: d.statusBackvocal1,
+      statusbackvocal2: d.statusBackvocal2,
+      statusbackvocal3: d.statusBackvocal3,
       statusvocal: d.statusVocal,
       statuslider: d.statusLider,
       cultomusicas: d.cultoMusicas
@@ -210,7 +222,9 @@ app.post('/api/escala/nova', async (req, res) => {
       statusbateria: 'pendente',
       statusprojecao: 'pendente',
       statusministro: 'pendente',
-      statusbackvocal: 'pendente',
+      statusbackvocal1: 'pendente',
+      statusbackvocal2: 'pendente',
+      statusbackvocal3: 'pendente',
       statusvocal: 'pendente',
       statuslider: 'pendente'
     }).select();
@@ -242,7 +256,7 @@ app.patch('/api/escala/:id/status', async (req, res) => {
   }
 });
 
-// EXCLUIR ESCALA (NOVA ROTA ADICIONADA)
+// EXCLUIR ESCALA
 app.delete('/api/escala/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -260,7 +274,7 @@ app.delete('/api/escala/:id', async (req, res) => {
 });
 
 // ==============================================
-// EQUIPE — NÃO MEXI NADA! CONTINUA IGUAL ✅
+// EQUIPE — CONTINUA IGUAL ✅
 // ==============================================
 app.get('/api/equipe', async (req, res) => {
   try {
@@ -289,7 +303,7 @@ app.delete('/api/equipe/:id', async (req, res) => {
 });
 
 // ==============================================
-// REPERTÓRIO — NÃO MEXI NADA! CONTINUA IGUAL ✅
+// REPERTÓRIO — CONTINUA IGUAL ✅
 // ==============================================
 app.get('/api/repertorio', async (req, res) => {
   try {
