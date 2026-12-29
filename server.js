@@ -7,12 +7,33 @@ const app = express();
 const PORTA = process.env.PORT || 3000;
 
 // ==============================================
-// CONEXÃO — usando os nomes que JÁ estão no Render ✅
+// CONEXÃO — usando os nomes que JÁ estão no Render
 // ==============================================
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const CAMPOS_STATUS_PERMITIDOS = new Set([
+  'statusteclado',
+  'statusguitarra',
+  'statuscontrabaixo',
+  'statusviolao',
+  'statusbateria',
+  'statusprojecao',
+  'statusministro',
+  'statusbackvocal1',
+  'statusbackvocal2',
+  'statusbackvocal3',
+  'statusvocal',
+  'statuslider'
+]);
+
+const VALORES_STATUS_PERMITIDOS = new Set([
+  'pendente',
+  'confirmado',
+  'recusado'
+]);
 
 // ==============================================
 // CONFIGURAÇÕES
@@ -22,7 +43,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '.')));
 
 // ==============================================
-// LOGIN — CONTINUA EXATAMENTE IGUAL ✅
+// LOGIN
 // ==============================================
 app.post('/api/login', async (req, res) => {
   const { usuario, senha } = req.body;
@@ -45,10 +66,8 @@ app.post('/api/login', async (req, res) => {
 });
 
 // ==============================================
-// ESCALA — ATUALIZADO com os 3 Back Vocais ✅
+// ESCALA
 // ==============================================
-
-// PEGAR TODAS AS ESCALAS
 app.get('/api/escalas', async (req, res) => {
   try {
     const { data } = await supabase
@@ -62,16 +81,18 @@ app.get('/api/escalas', async (req, res) => {
   }
 });
 
-// PEGAR UMA ESCALA ESPECÍFICA (mantém compatibilidade)
 app.get('/api/escala/:id', async (req, res) => {
+  const idNum = parseInt(req.params.id, 10);
+  if (Number.isNaN(idNum)) return res.status(400).json({ erro: 'ID inválido' });
+
   try {
     const { data } = await supabase
       .from('escala')
       .select('*')
-      .eq('id', req.params.id)
+      .eq('id', idNum)
       .maybeSingle();
 
-    if (!data) return res.json({ id: parseInt(req.params.id) });
+    if (!data) return res.json({ id: idNum });
 
     res.json({
       id: data.id,
@@ -105,11 +126,10 @@ app.get('/api/escala/:id', async (req, res) => {
       cultoMusicas: data.cultomusicas || []
     });
   } catch {
-    res.json({ id: parseInt(req.params.id) });
+    res.json({ id: idNum });
   }
 });
 
-// MANTER COMPATIBILIDADE — rota antiga continua funcionando
 app.get('/api/escala', async (req, res) => {
   try {
     const { data } = await supabase
@@ -156,13 +176,12 @@ app.get('/api/escala', async (req, res) => {
   }
 });
 
-// SALVAR/ATUALIZAR ESCALA
 app.post('/api/escala', async (req, res) => {
   try {
     const d = req.body;
     const idEscala = d.id || 1;
-    
-    const { data, error } = await supabase.from('escala').upsert({
+
+    const { error } = await supabase.from('escala').upsert({
       id: idEscala,
       titulo: d.titulo || 'Escala',
       dataexibicao: d.dataExibicao,
@@ -198,7 +217,7 @@ app.post('/api/escala', async (req, res) => {
       console.log('❌ ERRO:', error);
       return res.json({ sucesso: false, mensagem: error.message });
     }
-    
+
     res.json({ sucesso: true, mensagem: '✅ Escala salva com sucesso!' });
   } catch (erro) {
     console.log('❌ EXCEÇÃO:', erro);
@@ -206,11 +225,10 @@ app.post('/api/escala', async (req, res) => {
   }
 });
 
-// CRIAR NOVA ESCALA
 app.post('/api/escala/nova', async (req, res) => {
   try {
     const { titulo, dataExibicao, local } = req.body;
-    
+
     const { data, error } = await supabase.from('escala').insert({
       titulo: titulo || 'Nova Escala',
       dataexibicao: dataExibicao,
@@ -237,16 +255,20 @@ app.post('/api/escala/nova', async (req, res) => {
   }
 });
 
-// SALVAR STATUS AUTOMATICAMENTE
+// SALVAR STATUS AUTOMATICAMENTE (com lista branca)
 app.patch('/api/escala/:id/status', async (req, res) => {
+  const idNum = parseInt(req.params.id, 10);
+  const { campo, valor } = req.body;
+
+  if (Number.isNaN(idNum) || !CAMPOS_STATUS_PERMITIDOS.has(campo) || !VALORES_STATUS_PERMITIDOS.has(valor)) {
+    return res.status(400).json({ sucesso: false, mensagem: 'Campo ou status inválido' });
+  }
+
   try {
-    const { id } = req.params;
-    const { campo, valor } = req.body;
-    
     const { error } = await supabase
       .from('escala')
       .update({ [campo]: valor })
-      .eq('id', id);
+      .eq('id', idNum);
 
     if (error) throw error;
     res.json({ sucesso: true });
@@ -256,14 +278,15 @@ app.patch('/api/escala/:id/status', async (req, res) => {
   }
 });
 
-// EXCLUIR ESCALA
 app.delete('/api/escala/:id', async (req, res) => {
+  const idNum = parseInt(req.params.id, 10);
+  if (Number.isNaN(idNum)) return res.status(400).json({ sucesso: false });
+
   try {
-    const { id } = req.params;
     const { error } = await supabase
       .from('escala')
       .delete()
-      .eq('id', id);
+      .eq('id', idNum);
 
     if (error) throw error;
     res.json({ sucesso: true });
@@ -274,7 +297,7 @@ app.delete('/api/escala/:id', async (req, res) => {
 });
 
 // ==============================================
-// EQUIPE — CONTINUA IGUAL ✅
+// EQUIPE
 // ==============================================
 app.get('/api/equipe', async (req, res) => {
   try {
@@ -303,7 +326,7 @@ app.delete('/api/equipe/:id', async (req, res) => {
 });
 
 // ==============================================
-// REPERTÓRIO — CONTINUA IGUAL ✅
+// REPERTÓRIO
 // ==============================================
 app.get('/api/repertorio', async (req, res) => {
   try {
