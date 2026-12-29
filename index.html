@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#10B981">
 <link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <title>Ministério de Louvor | Map Music</title>
 <style>
 :root {
@@ -89,7 +90,7 @@ a { color: var(--secundaria); text-decoration: none; }
       <input type="password" id="senha">
     </div>
     <button class="btn btn-primario" onclick="entrar()">Entrar</button>
-    <button id="btn-instalar-login" class="btn btn-instalar-pwa oculto" onclick="instalarApp()">📲 Baixar / Instalar Aplicativo</button>
+    <button id="btn-instalar-login" class="btn btn-instalar-pwa" onclick="instalarApp()">📲 Baixar / Instalar Aplicativo</button>
   </div>
 </div>
 
@@ -99,7 +100,7 @@ a { color: var(--secundaria); text-decoration: none; }
     <h1>🎵 Ministério de Louvor</h1>
     <p>Map Music</p>
     <div style="margin-top:10px;">
-      <button id="btn-instalar-app" class="btn btn-pequeno oculto" style="background:var(--secundaria);color:white;" onclick="instalarApp()">📲 Instalar App</button>
+      <button id="btn-instalar-app" class="btn btn-pequeno" style="background:var(--secundaria);color:white;" onclick="instalarApp()">📲 Instalar App</button>
     </div>
   </header>
 
@@ -309,8 +310,6 @@ const cargos = [
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('btn-instalar-login').classList.remove('oculto');
-  document.getElementById('btn-instalar-app').classList.remove('oculto');
 });
 
 window.addEventListener('appinstalled', () => {
@@ -321,14 +320,12 @@ window.addEventListener('appinstalled', () => {
 
 async function instalarApp() {
   if (!deferredPrompt) {
-    alert('No iPhone/Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+    alert('Para instalar: no Android/Chrome toque no menu (⋮) → "Instalar aplicativo". No iPhone/Safari toque em Compartilhar → "Adicionar à Tela de Início".');
     return;
   }
   deferredPrompt.prompt();
   await deferredPrompt.userChoice;
   deferredPrompt = null;
-  document.getElementById('btn-instalar-login').classList.add('oculto');
-  document.getElementById('btn-instalar-app').classList.add('oculto');
 }
 
 if ('serviceWorker' in navigator) {
@@ -341,7 +338,6 @@ function aplicarPermissoes() {
   const ehLider = (perfil === 'lider');
 
   document.getElementById('bloco-btn-nova').style.display = ehLider ? 'block' : 'none';
-  // Membro agora enxerga o Repertório do Culto (somente leitura), sem formulário de edição
   document.getElementById('bloco-culto-musicas').style.display = 'block';
   document.getElementById('form-culto-musica').style.display = ehLider ? 'block' : 'none';
   document.getElementById('area-botoes-principais').style.display = ehLider ? 'flex' : 'none';
