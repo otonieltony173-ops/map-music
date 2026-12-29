@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10B981">
+<link rel="manifest" href="/manifest.json">
 <title>Ministério de Louvor | Map Music</title>
 <style>
 :root {
@@ -67,6 +69,7 @@ body { background: var(--fundo); color: var(--texto); min-height: 100vh; }
 .sem-dados { text-align: center; padding: 30px; color: var(--texto-suave); font-style: italic; }
 a { color: var(--secundaria); text-decoration: none; }
 .botoes-fixos { margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-instalar-pwa { margin-top: 14px; background: var(--secundaria); color: white; width: 100%; }
 </style>
 </head>
 <body>
@@ -86,6 +89,7 @@ a { color: var(--secundaria); text-decoration: none; }
       <input type="password" id="senha">
     </div>
     <button class="btn btn-primario" onclick="entrar()">Entrar</button>
+    <button id="btn-instalar-login" class="btn btn-instalar-pwa oculto" onclick="instalarApp()">📲 Baixar / Instalar Aplicativo</button>
   </div>
 </div>
 
@@ -94,6 +98,9 @@ a { color: var(--secundaria); text-decoration: none; }
   <header class="cabecalho">
     <h1>🎵 Ministério de Louvor</h1>
     <p>Map Music</p>
+    <div style="margin-top:10px;">
+      <button id="btn-instalar-app" class="btn btn-pequeno oculto" style="background:var(--secundaria);color:white;" onclick="instalarApp()">📲 Instalar App</button>
+    </div>
   </header>
 
   <nav class="navegacao">
@@ -103,7 +110,6 @@ a { color: var(--secundaria); text-decoration: none; }
   </nav>
 
   <div id="escala" class="aba-conteudo">
-    
     <div class="card" style="background: rgba(16, 185, 129, 0.05); border-color: var(--primaria);">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
         <h3>📅 Escalas Disponíveis</h3>
@@ -177,8 +183,6 @@ a { color: var(--secundaria); text-decoration: none; }
             <div class="escala-input-name"><input type="text" id="i_ministro"></div>
             <div class="escala-status"><button class="btn status-btn status-pendente" id="s_ministro" onclick="sts('ministro')">⏳</button></div>
           </div>
-          
-          <!-- TRÊS CAMPOS INDIVIDUAIS DE BACK VOCAL -->
           <div class="escala-item">
             <div class="escala-instrumento">🎤 Back Vocal 1</div>
             <div class="escala-input-name"><input type="text" id="i_backvocal1"></div>
@@ -194,7 +198,6 @@ a { color: var(--secundaria); text-decoration: none; }
             <div class="escala-input-name"><input type="text" id="i_backvocal3"></div>
             <div class="escala-status"><button class="btn status-btn status-pendente" id="s_backvocal3" onclick="sts('backvocal3')">⏳</button></div>
           </div>
-
           <div class="escala-item">
             <div class="escala-instrumento">🎤 Vocal</div>
             <div class="escala-input-name"><input type="text" id="i_vocal"></div>
@@ -228,7 +231,6 @@ a { color: var(--secundaria); text-decoration: none; }
         <button class="btn btn-perigo" id="btn-excluir-escala" onclick="excluirEscalaAtual()">🗑️ Excluir Escala</button>
       </div>
     </div>
-
   </div>
 
   <div id="equipe" class="aba-conteudo oculto">
@@ -273,7 +275,6 @@ a { color: var(--secundaria); text-decoration: none; }
       <ul id="lista-musicas"><li class="sem-dados">Nenhuma música cadastrada.</li></ul>
     </div>
   </div>
-
 </div>
 
 <script>
@@ -282,6 +283,7 @@ let perfil = null;
 let escalaAtualId = null;
 let listaEscalasCache = [];
 let cultosMusicas = [];
+let deferredPrompt = null;
 let stsMap = {
   teclado: 'pendente', guitarra: 'pendente', contrabaixo: 'pendente', violao: 'pendente',
   bateria: 'pendente', projecao: 'pendente', ministro: 'pendente',
@@ -304,29 +306,64 @@ const cargos = [
   {chave:'lider',nome:'Líder do Dia',icone:'👤'}
 ];
 
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btn-instalar-login').classList.remove('oculto');
+  document.getElementById('btn-instalar-app').classList.remove('oculto');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  document.getElementById('btn-instalar-login').classList.add('oculto');
+  document.getElementById('btn-instalar-app').classList.add('oculto');
+});
+
+async function instalarApp() {
+  if (!deferredPrompt) {
+    alert('No iPhone/Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+    return;
+  }
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('btn-instalar-login').classList.add('oculto');
+  document.getElementById('btn-instalar-app').classList.add('oculto');
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+  });
+}
+
 function aplicarPermissoes() {
   const ehLider = (perfil === 'lider');
-  
+
   document.getElementById('bloco-btn-nova').style.display = ehLider ? 'block' : 'none';
-  document.getElementById('bloco-culto-musicas').style.display = ehLider ? 'block' : 'none';
+  // Membro agora enxerga o Repertório do Culto (somente leitura), sem formulário de edição
+  document.getElementById('bloco-culto-musicas').style.display = 'block';
+  document.getElementById('form-culto-musica').style.display = ehLider ? 'block' : 'none';
   document.getElementById('area-botoes-principais').style.display = ehLider ? 'flex' : 'none';
   document.getElementById('bloco-add-membro').style.display = ehLider ? 'block' : 'none';
   document.getElementById('bloco-add-musica').style.display = ehLider ? 'block' : 'none';
-  
+
   document.getElementById('etitulo').disabled = !ehLider;
   document.getElementById('edata').disabled = !ehLider;
   document.getElementById('elocal').disabled = !ehLider;
-  
+
   cargos.forEach(c => {
     const inp = document.getElementById(`i_${c.chave}`);
     if (inp) inp.disabled = !ehLider;
   });
+
+  renderCultoMusicas();
 }
 
 async function entrar() {
   const u = document.getElementById('usuario').value.trim().toLowerCase();
   const s = document.getElementById('senha').value.trim();
-  
+
   if (!u || !s) {
     document.getElementById('msg-login').innerHTML = `<span style="color:var(--perigo)">Preencha o usuário e a senha</span>`;
     return;
@@ -387,7 +424,7 @@ async function carregarListaEscalas() {
     const res = await fetch('/api/escalas');
     listaEscalasCache = await res.json();
     const container = document.getElementById('container-lista-escalas');
-    
+
     if (listaEscalasCache.length === 0) {
       container.innerHTML = '<div class="sem-dados">Nenhuma escala cadastrada no momento.</div>';
       return;
@@ -428,7 +465,7 @@ async function carregarEscalaEspecifica(id) {
   try {
     const res = await fetch(`/api/escala/${id}`);
     const e = await res.json();
-    
+
     document.getElementById('etitulo').value = e.titulo || '';
     document.getElementById('edata').value = e.dataExibicao || e.dataexibicao || '';
     document.getElementById('elocal').value = e.local || '';
@@ -438,10 +475,10 @@ async function carregarEscalaEspecifica(id) {
     cargos.forEach(c => {
       const inp = document.getElementById(`i_${c.chave}`);
       if (inp) inp.value = e[c.chave] || '';
-      
+
       const sk = 'status' + c.chave.charAt(0).toUpperCase() + c.chave.slice(1);
       stsMap[c.chave] = e[sk] || e[sk.toLowerCase()] || 'pendente';
-      
+
       atualizarVisualBotaoStatus(c.chave, stsMap[c.chave]);
     });
 
@@ -586,9 +623,7 @@ async function excluirEscalaAtual() {
   if (!confirm('Tem certeza que deseja excluir esta escala permanentemente?')) return;
 
   try {
-    const res = await fetch(`/api/escala/${escalaAtualId}`, {
-      method: 'DELETE'
-    });
+    const res = await fetch(`/api/escala/${escalaAtualId}`, { method: 'DELETE' });
     const d = await res.json();
     if (d.sucesso) {
       alert('🗑️ Escala excluída com sucesso!');
@@ -621,6 +656,7 @@ function remCultoMusica(id) {
 
 function renderCultoMusicas() {
   const l = document.getElementById('lista-culto-musicas');
+  if (!l) return;
   if (cultosMusicas.length === 0) {
     l.innerHTML = '<li class="sem-dados">Nenhuma música adicionada.</li>';
     return;
@@ -729,24 +765,21 @@ async function addMusica() {
   carregarRepertorio();
 }
 
-async function altStatusMus(id, e) {
+async function altStatusMus(id, ensaiada) {
   if (perfil !== 'lider') return;
   await fetch(`/api/repertorio/${id}`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ensaiada: e })
+    body: JSON.stringify({ ensaiada })
   });
   carregarRepertorio();
 }
 
 async function delMus(id) {
   if (perfil !== 'lider') return;
-  if (!confirm('Excluir esta música do repertório?')) return;
+  if (!confirm('Tem certeza que deseja excluir esta música?')) return;
   await fetch(`/api/repertorio/${id}`, { method: 'DELETE' });
   carregarRepertorio();
 }
-
-document.getElementById('senha').addEventListener('keypress', e => { if (e.key === 'Enter') entrar(); });
 </script>
-
 </body>
 </html>
