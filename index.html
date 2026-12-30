@@ -71,6 +71,17 @@ body { background: var(--fundo); color: var(--texto); min-height: 100vh; }
 a { color: var(--secundaria); text-decoration: none; }
 .botoes-fixos { margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
 .btn-instalar-pwa { margin-top: 14px; background: var(--secundaria); color: white; width: 100%; }
+.tabela-dados { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.tabela-dados th, .tabela-dados td { border-bottom: 1px solid var(--borda); padding: 10px 8px; text-align: left; font-size: 13px; }
+.badge-ativo { color: var(--sucesso); font-weight: 600; }
+.badge-bloqueado { color: var(--perigo); font-weight: 600; }
+@media print {
+  body { background: #fff; color: #000; padding: 0; }
+  .sair-btn, .cabecalho, .navegacao, .no-print, #escala, #equipe, #materiais, #usuarios { display: none !important; }
+  #relatorios { display: block !important; }
+  .card { background: #fff; border: none; padding: 0; }
+  .tabela-dados th, .tabela-dados td { border-color: #cbd5e1; color: #000; }
+}
 </style>
 </head>
 <body>
@@ -108,6 +119,8 @@ a { color: var(--secundaria); text-decoration: none; }
     <button class="btn nav-btn ativo" onclick="aba('escala', this)">📋 Escalas</button>
     <button class="btn nav-btn" onclick="aba('equipe', this)">👥 Equipe</button>
     <button class="btn nav-btn" onclick="aba('materiais', this)">🎶 Materiais</button>
+    <button class="btn nav-btn apenas-lider oculto" onclick="aba('usuarios', this)">👤 Usuários</button>
+    <button class="btn nav-btn apenas-lider oculto" onclick="aba('relatorios', this)">📊 Relatórios</button>
   </nav>
 
   <div id="escala" class="aba-conteudo">
@@ -276,6 +289,70 @@ a { color: var(--secundaria); text-decoration: none; }
       <ul id="lista-musicas"><li class="sem-dados">Nenhuma música cadastrada.</li></ul>
     </div>
   </div>
+
+  <div id="usuarios" class="aba-conteudo oculto apenas-lider">
+    <div class="card">
+      <h3>👤 Criar / Atualizar Usuário</h3>
+      <div class="linha-form">
+        <div class="campo"><label>Login</label><input type="text" id="usr_login" placeholder="Ex: otoniel"></div>
+        <div class="campo"><label>Nome de exibição</label><input type="text" id="usr_nome" placeholder="Ex: Otoniel"></div>
+        <div class="campo"><label>Senha</label><input type="password" id="usr_senha" placeholder="Senha inicial"></div>
+        <div class="campo">
+          <label>Nível</label>
+          <select id="usr_nivel">
+            <option value="membro">membro</option>
+            <option value="lider">lider</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primario" onclick="salvarUsuario()">💾 Salvar Usuário</button>
+    </div>
+    <div class="card">
+      <h3>📋 Contas Cadastradas</h3>
+      <div style="overflow-x:auto;">
+        <table class="tabela-dados">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Usuário</th>
+              <th>Nível</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-usuarios"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="relatorios" class="aba-conteudo oculto apenas-lider">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3>📊 Relatório de Acessos e Estudos</h3>
+        <div class="botoes-fixos no-print" style="margin-top:0;">
+          <input type="month" id="rel_mes" style="padding:8px 10px; border-radius:6px; border:1px solid var(--borda); background:var(--fundo); color:var(--texto);">
+          <button class="btn btn-pequeno" style="background:var(--secundaria); color:white;" onclick="carregarRelatorio()">Atualizar</button>
+          <button class="btn btn-pequeno" style="background:var(--primaria); color:white;" onclick="window.print()">🖨️ Imprimir</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="tabela-dados">
+          <thead>
+            <tr>
+              <th>Integrante</th>
+              <th>Nível</th>
+              <th>Acessos</th>
+              <th>Abriu Materiais</th>
+              <th>Cliques em Músicas</th>
+              <th>Último Acesso</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-relatorio"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -334,8 +411,32 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+function headersAuth() {
+  return {
+    'Content-Type': 'application/json',
+    'x-usuario': usuario || ''
+  };
+}
+
+async function registrarAtividade(tipo_evento, referencia = null) {
+  if (!usuario) return;
+  try {
+    await fetch('/api/atividade', {
+      method: 'POST',
+      headers: headersAuth(),
+      body: JSON.stringify({ usuario, tipo_evento, referencia })
+    });
+  } catch (err) {
+    console.log('Erro ao registar atividade:', err);
+  }
+}
+
 function aplicarPermissoes() {
   const ehLider = (perfil === 'lider');
+
+  document.querySelectorAll('.apenas-lider').forEach(el => {
+    el.classList.toggle('oculto', !ehLider);
+  });
 
   document.getElementById('bloco-btn-nova').style.display = ehLider ? 'block' : 'none';
   document.getElementById('bloco-culto-musicas').style.display = 'block';
@@ -377,7 +478,15 @@ async function entrar() {
       perfil = d.nivel;
       document.getElementById('tela-login').style.display = 'none';
       document.getElementById('tela-principal').classList.add('ativa');
+
+      const agora = new Date();
+      const inputMes = document.getElementById('rel_mes');
+      if (inputMes) {
+        inputMes.value = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+      }
+
       aplicarPermissoes();
+      await registrarAtividade('login');
       await carregarListaEscalas();
       carregarEquipe();
       carregarRepertorio();
@@ -398,6 +507,9 @@ function sair() {
 }
 
 function aba(nome, btnElem) {
+  if (perfil !== 'lider' && (nome === 'usuarios' || nome === 'relatorios')) {
+    nome = 'escala';
+  }
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
   if (btnElem) btnElem.classList.add('ativo');
   document.querySelectorAll('.aba-conteudo').forEach(a => a.classList.add('oculto'));
@@ -405,7 +517,12 @@ function aba(nome, btnElem) {
   aplicarPermissoes();
   if (nome === 'escala') carregarListaEscalas();
   if (nome === 'equipe') carregarEquipe();
-  if (nome === 'materiais') carregarRepertorio();
+  if (nome === 'materiais') {
+    registrarAtividade('abriu_materiais');
+    carregarRepertorio();
+  }
+  if (nome === 'usuarios') carregarUsuarios();
+  if (nome === 'relatorios') carregarRelatorio();
 }
 
 function formatarDataBR(dataIso) {
@@ -659,7 +776,10 @@ function renderCultoMusicas() {
   }
   const ehLider = (perfil === 'lider');
   l.innerHTML = cultosMusicas.map(m => `<li class="item">
-    <div><div class="item-nome">🎵 ${m.nome}</div><div class="item-info">${m.link ? `<a href="${m.link}" target="_blank">🔗 ${m.link}</a>` : 'Sem link cadastrado'}</div></div>
+    <div>
+      <div class="item-nome">🎵 ${m.nome}</div>
+      <div class="item-info">${m.link ? `<a href="${m.link}" target="_blank" onclick="registrarAtividade('clicou_musica', '${String(m.nome).replace(/'/g, '')}')">🔗 ${m.link}</a>` : 'Sem link cadastrado'}</div>
+    </div>
     ${ehLider ? `<div class="acoes"><button class="btn btn-perigo btn-pequeno" onclick="remCultoMusica(${m.id})">🗑️</button></div>` : ''}
   </li>`).join('');
 }
@@ -739,7 +859,10 @@ async function carregarRepertorio() {
   if (arr.length === 0) { l.innerHTML = '<li class="sem-dados">Nenhuma música cadastrada.</li>'; return; }
   const ehLider = (perfil === 'lider');
   l.innerHTML = arr.map(m => `<li class="item">
-    <div><div class="item-nome">${m.nome}</div><div class="item-info">${m.link ? `<a href="${m.link}" target="_blank">🔗 Abrir no YouTube</a>` : 'Sem link cadastrado'}</div></div>
+    <div>
+      <div class="item-nome">${m.nome}</div>
+      <div class="item-info">${m.link ? `<a href="${m.link}" target="_blank" onclick="registrarAtividade('clicou_musica', '${String(m.nome).replace(/'/g, '')}')">🔗 Abrir no YouTube</a>` : 'Sem link cadastrado'}</div>
+    </div>
     ${ehLider ? `<div class="acoes">
       <button class="btn status-btn ${m.ensaiada ? 'ensaiada' : 'nao-ensaiada'}" onclick="altStatusMus(${m.id},${m.ensaiada ? 0 : 1})">${m.ensaiada ? '✅ Ensaiada' : '❌ Não Ensaiada'}</button>
       <button class="btn btn-perigo btn-pequeno" onclick="delMus(${m.id})">🗑️ Excluir</button>
@@ -775,6 +898,106 @@ async function delMus(id) {
   if (!confirm('Tem certeza que deseja excluir esta música?')) return;
   await fetch(`/api/repertorio/${id}`, { method: 'DELETE' });
   carregarRepertorio();
+}
+
+async function carregarUsuarios() {
+  if (perfil !== 'lider') return;
+  const res = await fetch('/api/usuarios', { headers: headersAuth() });
+  const tbody = document.getElementById('tabela-usuarios');
+  if (!res.ok) {
+    tbody.innerHTML = '<tr><td colspan="5" class="sem-dados">Não foi possível carregar os usuários.</td></tr>';
+    return;
+  }
+  const arr = await res.json();
+  if (!Array.isArray(arr) || !arr.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="sem-dados">Nenhum usuário cadastrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = arr.map(u => {
+    const ativo = u.ativo !== false;
+    return `
+      <tr>
+        <td>${u.nome_exibicao || u.usuario}</td>
+        <td>${u.usuario}</td>
+        <td>${u.nivel}</td>
+        <td class="${ativo ? 'badge-ativo' : 'badge-bloqueado'}">${ativo ? 'Ativo' : 'Bloqueado'}</td>
+        <td>
+          <button class="btn btn-pequeno ${ativo ? 'btn-perigo' : 'btn-primario'}" style="width:auto;" onclick="alternarUsuario(${u.id}, ${!ativo})">
+            ${ativo ? 'Bloquear' : 'Liberar'}
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function salvarUsuario() {
+  if (perfil !== 'lider') return;
+  const payload = {
+    usuario: document.getElementById('usr_login').value.trim(),
+    nome_exibicao: document.getElementById('usr_nome').value.trim(),
+    senha: document.getElementById('usr_senha').value,
+    nivel: document.getElementById('usr_nivel').value,
+    ativo: true
+  };
+  if (!payload.usuario || !payload.senha) {
+    alert('Preencha login e senha!');
+    return;
+  }
+  const res = await fetch('/api/usuarios', {
+    method: 'POST',
+    headers: headersAuth(),
+    body: JSON.stringify(payload)
+  });
+  const d = await res.json();
+  if (d.sucesso) {
+    document.getElementById('usr_login').value = '';
+    document.getElementById('usr_nome').value = '';
+    document.getElementById('usr_senha').value = '';
+    alert('✅ Usuário salvo!');
+    carregarUsuarios();
+  } else {
+    alert(d.mensagem || 'Erro ao salvar usuário.');
+  }
+}
+
+async function alternarUsuario(id, ativo) {
+  if (perfil !== 'lider') return;
+  await fetch(`/api/usuarios/${id}/status`, {
+    method: 'PATCH',
+    headers: headersAuth(),
+    body: JSON.stringify({ ativo })
+  });
+  carregarUsuarios();
+}
+
+async function carregarRelatorio() {
+  if (perfil !== 'lider') return;
+  const mes = document.getElementById('rel_mes').value;
+  const res = await fetch(`/api/relatorio?mes=${encodeURIComponent(mes)}`, {
+    headers: headersAuth()
+  });
+  const tbody = document.getElementById('tabela-relatorio');
+  if (!res.ok) {
+    tbody.innerHTML = '<tr><td colspan="6" class="sem-dados">Não foi possível carregar o relatório.</td></tr>';
+    return;
+  }
+  const data = await res.json();
+  const resumo = data.resumo || [];
+  if (!resumo.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="sem-dados">Sem registos no período selecionado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = resumo.map(r => `
+    <tr>
+      <td>${r.nomeExibicao} <span class="item-info">(${r.usuario})</span></td>
+      <td>${r.nivel}</td>
+      <td>${r.logins}</td>
+      <td>${r.abriuMateriais}</td>
+      <td>${r.cliquesMusicas}</td>
+      <td>${r.ultimoAcesso ? new Date(r.ultimoAcesso).toLocaleString('pt-BR') : '—'}</td>
+    </tr>
+  `).join('');
 }
 </script>
 </body>
